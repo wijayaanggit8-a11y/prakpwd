@@ -1,8 +1,7 @@
 <?php
 session_start();
-if (!isset($_SESSION['admin'])) { http_response_code(403); exit; }
 require_once 'config.php';
-
+cekLogin();
 header('Content-Type: application/json');
 $id = (int)($_GET['id'] ?? 0);
 if (!$id) { echo json_encode(['error' => 'Invalid ID']); exit; }

@@ -1,13 +1,13 @@
 <?php
 session_start();
-if (!isset($_SESSION['admin'])) { header("Location: login.php"); exit; }
 require_once 'config.php';
-
+cekLogin();
 $pdo = getDB();
 $success = ""; $error = "";
 
 // Handle update status jadwal
 if (isset($_POST['update_jadwal'])) {
+    if (!isAdmin()) { header('Location: jadwal.php'); exit; }
     $jid    = (int)$_POST['jadwal_id'];
     $status = $_POST['status'];
     $catatan= trim($_POST['catatan'] ?? '');
@@ -17,6 +17,7 @@ if (isset($_POST['update_jadwal'])) {
 
 // Handle tambah jadwal
 if (isset($_POST['tambah_jadwal'])) {
+    if (!isAdmin()) { header('Location: jadwal.php'); exit; }
     $lansia_id  = (int)$_POST['lansia_id'];
     $tanggal    = $_POST['tanggal_kunjungan'];
     $jam        = $_POST['jam_kunjungan'] ?: null;
@@ -35,6 +36,7 @@ if (isset($_POST['tambah_jadwal'])) {
 
 // Handle hapus
 if (isset($_GET['hapus'])) {
+    if (!isAdmin()) { header('Location: jadwal.php'); exit; }
     $pdo->prepare("DELETE FROM jadwal_kunjungan WHERE id=?")->execute([(int)$_GET['hapus']]);
     header("Location: jadwal.php?msg=hapus"); exit;
 }
@@ -69,12 +71,12 @@ include 'navbar.php';
 .alert{padding:12px 18px;border-radius:10px;font-size:13.5px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
 .alert-success{background:#EAF4EB;border-left:4px solid var(--sage);color:#2D7A37}
 .alert-error{background:#FFF0EE;border-left:4px solid var(--soft-orange);color:#B84040}
-.two-col{display:grid;grid-template-columns:320px 1fr;gap:22px;align-items:start}
-.form-card{background:#fff;border-radius:16px;border:1px solid #F0EAE2;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.05);position:sticky;top:90px}
+.two-col{display:flex;flex-direction:column;gap:22px}
+.form-card{background:#fff;border-radius:16px;border:1px solid #F0EAE2;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.05)}
 .form-card-header{padding:18px 22px;background:linear-gradient(135deg,#5B8DD9,#2C52A0)}
 .form-card-header h3{font-family:'Playfair Display',serif;font-size:17px;color:#fff}
 .form-card-header p{font-size:12.5px;color:rgba(255,255,255,.75);margin-top:2px}
-.form-body{padding:20px 22px}
+.form-body{padding:18px 22px}.form-inner{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 18px;align-items:end}
 .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
 .form-group label{font-size:12px;font-weight:600;color:var(--text-dark);text-transform:uppercase;letter-spacing:.4px}
 .form-control{padding:10px 13px;border:1.5px solid #E8E0D8;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:13.5px;color:var(--text-dark);background:#FDFAF7;transition:all .2s;outline:none}
@@ -91,11 +93,11 @@ textarea.form-control{resize:vertical;min-height:64px}
 .filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
 .filter-btn{padding:8px 16px;border-radius:20px;border:1.5px solid #E8E0D8;background:#fff;font-family:'DM Sans',sans-serif;font-size:12.5px;cursor:pointer;text-decoration:none;color:var(--text-dark);transition:all .2s}
 .filter-btn:hover,.filter-btn.active{border-color:#5B8DD9;color:#2C52A0;background:#EAF0FB}
-.jadwal-table{background:#fff;border-radius:14px;border:1px solid #F0EAE2;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.jadwal-table{background:#fff;border-radius:14px;border:1px solid #F0EAE2;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.04);width:100%}
 .jt-header{padding:14px 18px;border-bottom:1px solid #F0EAE2;display:flex;align-items:center;justify-content:space-between}
 .jt-header h3{font-size:15px;font-weight:600}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:620px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.table-wrap::-webkit-scrollbar{height:6px}.table-wrap::-webkit-scrollbar-track{background:#F0EAE2;border-radius:3px}.table-wrap::-webkit-scrollbar-thumb{background:var(--warm-brown);border-radius:3px}
+table{width:100%;border-collapse:collapse;min-width:850px}
 thead th{background:#FDFAF6;padding:10px 14px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;text-align:left;border-bottom:1px solid #F0EAE2}
 tbody td{padding:11px 14px;font-size:13px;color:var(--text-dark);border-bottom:1px solid #F8F2EC;vertical-align:middle}
 tbody tr:last-child td{border-bottom:none}
@@ -118,6 +120,19 @@ tbody tr:hover td{background:#FDFAF6}
 .btn-hapus{background:#F0EAE2;color:var(--text-muted)}
 .btn-hapus:hover{background:#FFEAEA;color:#C0392B}
 .empty-state{padding:40px;text-align:center;color:var(--text-muted)}
+/* Scroll hint arrow */
+.scroll-hint{text-align:right;font-size:11.5px;color:var(--text-muted);padding:6px 14px 0;display:flex;align-items:center;justify-content:flex-end;gap:5px}
+/* Kolom nama tidak terlalu sempit */
+table td:first-child,table th:first-child{min-width:140px}
+table td:nth-child(2),table th:nth-child(2){min-width:130px;white-space:nowrap}
+table td:nth-child(3),table th:nth-child(3){min-width:90px}
+table td:nth-child(4),table th:nth-child(4){min-width:110px}
+table td:nth-child(5),table th:nth-child(5){min-width:110px}
+table td:nth-child(6),table th:nth-child(6){min-width:110px}
+table td:last-child,table th:last-child{min-width:120px}
+/* Btn submit full pada form-inner */
+.btn-submit{width:100%;padding:11px;background:linear-gradient(135deg,#5B8DD9,#2C52A0);color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;transition:all .2s}
+.btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(44,82,160,.3)}
 /* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
 .modal-overlay.open{display:flex}
@@ -127,7 +142,7 @@ tbody tr:hover td{background:#FDFAF6}
 .modal-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
 .modal-body{padding:22px}
 .btn-update{width:100%;padding:12px;background:linear-gradient(135deg,var(--warm-brown),var(--deep-brown));color:#fff;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer}
-@media(max-width:900px){.two-col{grid-template-columns:1fr}.form-card{position:static}.stats-row{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.stats-row{grid-template-columns:1fr 1fr}.form-inner{grid-template-columns:1fr}}
 </style>
 
 <!-- Modal Update -->
@@ -170,7 +185,7 @@ tbody tr:hover td{background:#FDFAF6}
   <?php if (isset($_GET['msg'])&&$_GET['msg']==='hapus'): ?><div class="alert alert-success">✅ Jadwal berhasil dihapus.</div><?php endif; ?>
 
   <div class="two-col">
-    <div class="form-card">
+    <?php if (isAdmin()): ?><div class="form-card">
       <div class="form-card-header">
         <h3>➕ Buat Jadwal Kunjungan</h3>
         <p>Jadwalkan kunjungan petugas ke warga</p>
@@ -178,16 +193,16 @@ tbody tr:hover td{background:#FDFAF6}
       <div class="form-body">
         <form method="POST">
           <input type="hidden" name="tambah_jadwal" value="1">
-          <div class="form-group">
-            <label>Warga Lansia *</label>
-            <select name="lansia_id" class="form-control" required>
-              <option value="">-- Pilih Warga --</option>
-              <?php foreach ($semua_lansia as $l): ?>
-              <option value="<?= $l['id'] ?>"><?= htmlspecialchars($l['nama']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="form-row">
+          <div class="form-inner">
+            <div class="form-group">
+              <label>Warga Lansia *</label>
+              <select name="lansia_id" class="form-control" required>
+                <option value="">-- Pilih Warga --</option>
+                <?php foreach ($semua_lansia as $l): ?>
+                <option value="<?= $l['id'] ?>"><?= htmlspecialchars($l['nama']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
             <div class="form-group">
               <label>Tanggal *</label>
               <input type="date" name="tanggal_kunjungan" class="form-control" value="<?= date('Y-m-d') ?>" required>
@@ -196,31 +211,32 @@ tbody tr:hover td{background:#FDFAF6}
               <label>Jam</label>
               <input type="time" name="jam_kunjungan" class="form-control">
             </div>
+            <div class="form-group">
+              <label>Jenis Kunjungan *</label>
+              <select name="jenis_kunjungan" class="form-control" required>
+                <option value="Rutin">🔄 Rutin</option>
+                <option value="Kontrol">🏥 Kontrol</option>
+                <option value="Darurat">🚨 Darurat</option>
+                <option value="Vaksinasi">💉 Vaksinasi</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Petugas</label>
+              <input type="text" name="petugas" class="form-control" placeholder="Nama petugas" value="<?= htmlspecialchars($_SESSION['admin_nama']??$_SESSION['admin']) ?>">
+            </div>
+            <div class="form-group">
+              <label>Catatan</label>
+              <input type="text" name="catatan" class="form-control" placeholder="Keterangan tambahan...">
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end">
+              <button type="submit" class="btn-submit" style="white-space:nowrap">📅 Simpan Jadwal</button>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Jenis Kunjungan *</label>
-            <select name="jenis_kunjungan" class="form-control" required>
-              <option value="Rutin">🔄 Rutin</option>
-              <option value="Kontrol">🏥 Kontrol</option>
-              <option value="Darurat">🚨 Darurat</option>
-              <option value="Vaksinasi">💉 Vaksinasi</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Petugas</label>
-            <input type="text" name="petugas" class="form-control" placeholder="Nama petugas" value="<?= htmlspecialchars($_SESSION['admin_nama']??$_SESSION['admin']) ?>">
-          </div>
-          <div class="form-group">
-            <label>Catatan</label>
-            <textarea name="catatan" class="form-control" placeholder="Keterangan tambahan..."></textarea>
-          </div>
-          <button type="submit" class="btn-submit">📅 Simpan Jadwal</button>
         </form>
       </div>
-    </div>
+    </div><?php endif; ?>
 
-    <div>
-      <div class="stats-row">
+    <div class="stats-row">
         <div class="stat-mini">
           <div class="sv" style="color:#5B8DD9"><?= $hari_ini ?></div>
           <div class="sl">📅 Hari Ini</div>
@@ -247,6 +263,7 @@ tbody tr:hover td{background:#FDFAF6}
           <h3>Daftar Jadwal Kunjungan</h3>
           <span style="font-size:12px;color:var(--text-muted)"><?= count($jadwal_list) ?> jadwal</span>
         </div>
+        <div class="scroll-hint">← geser untuk lihat semua kolom →</div>
         <div class="table-wrap">
           <?php if (empty($jadwal_list)): ?>
           <div class="empty-state">
@@ -288,7 +305,6 @@ tbody tr:hover td{background:#FDFAF6}
           <?php endif; ?>
         </div>
       </div>
-    </div>
   </div>
 </main>
 

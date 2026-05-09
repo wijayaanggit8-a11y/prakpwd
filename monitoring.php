@@ -1,12 +1,12 @@
 <?php
 session_start();
-if (!isset($_SESSION['admin'])) { header("Location: login.php"); exit; }
 require_once 'config.php';
-
+cekLogin();
 $pdo = getDB();
 
-// Handle hapus
+// Handle hapus — hanya admin
 if (isset($_GET['hapus'])) {
+    if (!isAdmin()) { header('Location: monitoring.php?akses=ditolak'); exit; }
     $id = (int)$_GET['hapus'];
     $pdo->prepare("DELETE FROM lansia WHERE id = ?")->execute([$id]);
     header("Location: monitoring.php?msg=hapus"); exit;
@@ -155,7 +155,7 @@ tbody tr:hover td{background:#FDFAF6}
       <input type="text" name="search" placeholder="Cari nama, NIK, penyakit, atau alamat..." value="<?= htmlspecialchars($search) ?>">
       <button type="submit">🔍</button>
     </form>
-    <a href="input.php" class="btn-add">+ Tambah Data</a>
+    <?php if (isAdmin()): ?><a href="input.php" class="btn-add">+ Tambah Data</a><?php endif; ?>
   </div>
 
   <div class="table-card">
@@ -199,7 +199,7 @@ tbody tr:hover td{background:#FDFAF6}
             <div class="action-btns">
               <button class="btn-action btn-detail" onclick="showDetail(<?= $d['id'] ?>)">👁 Detail</button>
               <a href="darurat.php?lansia_id=<?= $d['id'] ?>" class="btn-action btn-darurat">🚨 Darurat</a>
-              <a href="monitoring.php?hapus=<?= $d['id'] ?>" class="btn-action btn-del" onclick="return confirm('Hapus data <?= htmlspecialchars(addslashes($d['nama'])) ?>?')">🗑</a>
+              <?php if (isAdmin()): ?><a href="monitoring.php?hapus=<?= $d['id'] ?>" class="btn-action btn-del" onclick="return confirm('Hapus data <?= htmlspecialchars(addslashes($d['nama'])) ?>?')">🗑</a><?php endif; ?>
             </div>
           </td>
         </tr>
